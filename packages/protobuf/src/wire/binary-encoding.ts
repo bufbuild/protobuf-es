@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { varint32read, varint64read } from "./varint.js";
+import { assertLength, varint32read, varint64read } from "./varint.js";
 import { protoInt64 } from "../proto-int64.js";
 import { emulateEncodeInto, getTextEncoding } from "./text-encoding.js";
 
@@ -622,7 +622,9 @@ export class BinaryReader {
         this.pos += 4;
         break;
       case WireType.LengthDelimited:
+        const lenStart = this.pos;
         let len = this.uint32();
+        if (this.pos - lenStart >= 5) assertLength(this, lenStart);
         this.pos += len;
         break;
       case WireType.StartGroup:
@@ -773,8 +775,12 @@ export class BinaryReader {
    * Read a `bytes` field, length-delimited arbitrary data.
    */
   bytes(): Uint8Array {
+    // The length check of readLength() is written out here, in string() and in
+    // skip(), to keep an extra call off these hot paths.
+    const lenStart = this.pos;
     let len = this.uint32(),
       start = this.pos;
+    if (start - lenStart >= 5) assertLength(this, lenStart);
     this.pos += len;
     this.assertBounds();
     return this.buf.subarray(start, start + len);
@@ -786,8 +792,10 @@ export class BinaryReader {
    */
   string(strict?: boolean): string {
     // Like bytes(), but the ASCII fast path reads the buffer without a view.
+    const lenStart = this.pos;
     const len = this.uint32();
     const start = this.pos;
+    if (start - lenStart >= 5) assertLength(this, lenStart);
     this.pos += len;
     this.assertBounds();
     const buf = this.buf;

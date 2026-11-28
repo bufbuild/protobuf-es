@@ -228,6 +228,16 @@ void suite("sizeDelimitedPeek()", () => {
       });
     });
   });
+  void suite("with a size that overflows uint32", () => {
+    // 2^32 + 1
+    const bytes = new Uint8Array([0x81, 0x80, 0x80, 0x80, 0x10, 0x61]);
+    void test("should raise error", () => {
+      assert.throws(() => sizeDelimitedPeek(bytes), {
+        name: "Error",
+        message: "illegal length: varint overflows uint32",
+      });
+    });
+  });
   void suite("with size and message", () => {
     const desc = TestAllTypesProto3Schema;
     const msg = create(desc, {

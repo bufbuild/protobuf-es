@@ -17,6 +17,7 @@ import type { BinaryWriteOptions } from "../to-binary.js";
 import { toBinary } from "../to-binary.js";
 import type { MessageShape } from "../types.js";
 import { BinaryReader, BinaryWriter } from "./binary-encoding.js";
+import { readLength } from "./varint.js";
 import type { BinaryReadOptions } from "../from-binary.js";
 import { fromBinary } from "../from-binary.js";
 
@@ -179,7 +180,7 @@ export function sizeDelimitedPeek(
       const reader = new BinaryReader(data);
       let size: number;
       try {
-        size = reader.uint32();
+        size = readLength(reader);
       } catch (e) {
         if (e instanceof RangeError) {
           return sizeEof;
