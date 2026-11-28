@@ -414,4 +414,90 @@ void suite("BinaryReader", () => {
       assert.deepStrictEqual(toBinary(TestAllTypesProto3Schema, back), bytes);
     });
   });
+
+  void suite("length prefixes", () => {
+    const message = "illegal length: varint overflows uint32";
+    const overflows: [string, number[]][] = [
+      // 2^32, which wraps to 0
+      ["a length of 2^32", [0x80, 0x80, 0x80, 0x80, 0x10]],
+      // 2^32 + 1, which wraps to a length that fits the data
+      ["a length of 2^32 + 1", [0x81, 0x80, 0x80, 0x80, 0x10, 0x61]],
+      ["a varint over 5 bytes", [0x81, 0x80, 0x80, 0x80, 0x80, 0x00, 0x61]],
+    ];
+    const reads: [string, (reader: BinaryReader) => unknown][] = [
+      ["bytes()", (reader) => reader.bytes()],
+      ["string()", (reader) => reader.string()],
+      ["skip()", (reader) => reader.skip(WireType.LengthDelimited)],
+    ];
+    for (const [method, read] of reads) {
+      for (const [name, bytes] of overflows) {
+        void test(`${method} rejects ${name}`, () => {
+          const reader = new BinaryReader(new Uint8Array(bytes));
+          assert.throws(() => read(reader), { name: "Error", message });
+        });
+      }
+    }
+    void test("accepts a 5-byte varint that fits in uint32", () => {
+      // Length 1, padded to 5 bytes.
+      const bytes = new Uint8Array([0x81, 0x80, 0x80, 0x80, 0x00, 0x61]);
+      assert.strictEqual(new BinaryReader(bytes).string(), "a");
+    });
+    void test("reports the largest uint32 length as premature EOF", () => {
+      const bytes = new Uint8Array([0xff, 0xff, 0xff, 0xff, 0x0f]);
+      assert.throws(() => new BinaryReader(bytes).bytes(), {
+        name: "RangeError",
+        message: "premature EOF",
+      });
+    });
+    void test("uint32() and int32() still truncate to 32 bits", () => {
+      const bytes = new Uint8Array([0x81, 0x80, 0x80, 0x80, 0x10]);
+      assert.strictEqual(new BinaryReader(bytes).uint32(), 1);
+      assert.strictEqual(new BinaryReader(bytes).int32(), 1);
+      const negative = new BinaryWriter().int32(-1).finish();
+      assert.strictEqual(new BinaryReader(negative).int32(), -1);
+    });
+
+    // Each length is 2^32 more than the size of the data that follows it.
+    const field = TestAllTypesProto3Schema.field;
+    const messages: [string, number, number[]][] = [
+      // The input of the conformance test BadLength_Varint32BitOverflow.
+      [
+        "a string field",
+        field.optionalString.number,
+        [0x80, 0x80, 0x80, 0x80, 0x10],
+      ],
+      [
+        "a message field",
+        field.optionalNestedMessage.number,
+        [0x82, 0x80, 0x80, 0x80, 0x10, 0x08, 0x01],
+      ],
+      [
+        "a packed field",
+        field.repeatedInt32.number,
+        [0x81, 0x80, 0x80, 0x80, 0x10, 0x01],
+      ],
+      [
+        "a map entry",
+        field.mapInt32Int32.number,
+        [0x84, 0x80, 0x80, 0x80, 0x10, 0x08, 0x01, 0x10, 0x02],
+      ],
+      [
+        "a message map value",
+        field.mapStringNestedMessage.number,
+        // entry of 8 bytes, holding only field 2, the value
+        [0x08, 0x12, 0x82, 0x80, 0x80, 0x80, 0x10, 0x08, 0x01],
+      ],
+    ];
+    for (const [name, fieldNo, rest] of messages) {
+      void test(`fromBinary() rejects the length of ${name}`, () => {
+        const bytes = new BinaryWriter()
+          .tag(fieldNo, WireType.LengthDelimited)
+          .raw(new Uint8Array(rest))
+          .finish();
+        assert.throws(() => fromBinary(TestAllTypesProto3Schema, bytes), {
+          message,
+        });
+      });
+    }
+  });
 });

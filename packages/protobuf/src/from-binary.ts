@@ -21,7 +21,7 @@ import { setOwn, unsafeLocal } from "./reflect/unsafe.js";
 import { localMessageMapper } from "./reflect/message.js";
 import { create } from "./create.js";
 import { BinaryReader, WireType } from "./wire/binary-encoding.js";
-import { varint32write } from "./wire/varint.js";
+import { readLength, varint32write } from "./wire/varint.js";
 
 /**
  * Options for parsing binary data.
@@ -408,7 +408,7 @@ function compileChildReader(
       compiledChild.readGroup(child, reader, ctx, fieldNo);
   }
   return (child, reader, ctx) =>
-    compiledChild.read(child, reader, ctx, reader.uint32());
+    compiledChild.read(child, reader, ctx, readLength(reader));
 }
 
 function compileListFieldReader(
@@ -436,7 +436,7 @@ function compileListFieldReader(
   return (message, reader, ctx, wireType) => {
     const items = message[localName] as unknown[];
     if (wireType == WireType.LengthDelimited && packedPossible) {
-      const end = reader.uint32() + reader.pos;
+      const end = readLength(reader) + reader.pos;
       while (reader.pos < end) {
         items.push(readScalar(reader));
       }
@@ -494,7 +494,7 @@ function compileMapFieldReader(
       // value, like any other singular message field.
       readValue = (reader, ctx, existing) => {
         const child = toMessage(existing);
-        readChild(child, reader, ctx, reader.uint32());
+        readChild(child, reader, ctx, readLength(reader));
         return toLocal(child);
       };
       valueDefault = () => toLocal(toMessage(undefined));
@@ -506,7 +506,7 @@ function compileMapFieldReader(
     let key: unknown;
     let val: unknown;
     // Read the length of the map entry, which is a varint.
-    const len = reader.uint32();
+    const len = readLength(reader);
     // Calculate end AFTER advancing reader.pos (above), so that reader.pos is
     // at the start of the map entry.
     const end = reader.pos + len;
