@@ -7,11 +7,18 @@
 
 Rules for any code written.
 
-- Every exported symbol gets a doc comment: functions, types, consts, classes.
 - Avoid magic numbers and strings by extracting recurring or meaningful values into named constants or enums. Derive the constant when reasonable.
-- Use inline comments to provide additional context that is not obvious from the code itself.
 - For libraries, bundle size is extremely important, so treat added code as a cost the change must earn.
 - Never edit generated `*_pb.ts` files; change the generator or the protos and run `npm run all`.
+
+## Comments
+
+- Every exported symbol gets a doc comment. Use JSDoc (`/** */`).
+- Do not use JSDoc tags besides `@deprecated` and `@private`.
+- Use `@private` for exported symbols that are not part of the public API.
+- For a private API that is exported from the package, add a note that it does not follow semantic versioning.
+- Keep the doc comments short. Do not restate what the signature or the code already says.
+- Use inline comments to provide additional context that is not obvious from the code itself.
 
 ## Unit Tests
 
@@ -19,9 +26,9 @@ Rules for any code written.
 - One test per behavior; merge tests that share setup and differ only in assertions.
 - Do not modify or remove existing tests. Stop and ask the user instead.
 - For `node:test`:
-  - use `assert.strictEqual(x, y)` / `assert.deepStrictEqual(x, y)` for equality checks.
-  - use `assert.notStrictEqual(x, y)` / `assert.notDeepStrictEqual(x, y)` for inequality checks, unless type narrowing is required, in which case use `assert.ok(x !== y)`, e.g. `x !== undefined`, `x !== null`, narrowing a union.
-  - use `assert.ok()` for booleans.
+  - Use `assert.strictEqual(x, y)` / `assert.deepStrictEqual(x, y)` for equality checks.
+  - Use `assert.notStrictEqual(x, y)` / `assert.notDeepStrictEqual(x, y)` for inequality checks, unless type narrowing is required, in which case use `assert.ok(x !== y)`, e.g. `x !== undefined`, `x !== null`, narrowing a union.
+  - Use `assert.ok()` for booleans.
   - Use the test framework's built-ins (timeouts, `t.signal`, `t.after`, fixtures) before writing helpers.
 
 ## Before opening a pull request
