@@ -210,6 +210,11 @@ function compileMessageReader(
       }
       fieldReader(message, reader, ctx, wireType);
     }
+    if (reader.pos > end) {
+      throw new Error(
+        `cannot decode ${descString} from binary: field exceeds the length of the message`,
+      );
+    }
     if (unknownFields.length > 0) {
       message.$unknown = unknownFields;
     }
@@ -440,6 +445,11 @@ function compileListFieldReader(
       while (reader.pos < end) {
         items.push(readScalar(reader));
       }
+      if (reader.pos > end) {
+        throw new Error(
+          `cannot decode ${field} from binary: element exceeds the length of the packed field`,
+        );
+      }
     } else {
       items.push(readScalar(reader));
     }
@@ -523,6 +533,11 @@ function compileMapFieldReader(
         default:
           reader.skip(wireType, fieldNo, ctx.recursionLimit - ctx.depth);
       }
+    }
+    if (reader.pos > end) {
+      throw new Error(
+        `cannot decode ${field} from binary: field exceeds the length of the map entry`,
+      );
     }
     if (key === undefined) {
       key = keyZero;
