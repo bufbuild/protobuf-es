@@ -163,17 +163,65 @@ function compiledReader(desc: DescMessage): CompiledReader {
 function compileMessage(desc: DescMessage): CompiledReader {
   const descString = String(desc);
   const fieldReaders = new Map<number, CompiledFieldReader>();
+  const wireTypes = new Map<number, readonly WireType[]>();
   const compiled: CompiledReader = {
-    read: compileMessageReader(descString, fieldReaders),
-    readGroup: compileGroupReader(descString, fieldReaders),
+    read: compileMessageReader(descString, fieldReaders, wireTypes),
+    readGroup: compileGroupReader(descString, fieldReaders, wireTypes),
   };
   // Register before compiling fields, so that recursive message types
   // resolve to this instance instead of compiling endlessly.
   compiledReaders.set(desc, compiled);
   for (const field of desc.fields) {
     fieldReaders.set(field.number, compileFieldReader(field));
+    wireTypes.set(field.number, fieldWireTypes(field));
   }
   return compiled;
+}
+
+/**
+ * Wire types that are valid for a field. A repeated numeric field accepts
+ * both the unpacked encoding (its scalar wire type) and the packed encoding
+ * (length-delimited); every other field has exactly one valid wire type.
+ */
+function fieldWireTypes(field: DescField): readonly WireType[] {
+  switch (field.fieldKind) {
+    case "message":
+    case "map":
+      return [WireType.LengthDelimited];
+    case "enum":
+      return [WireType.Varint];
+    case "scalar":
+      return [scalarWireType(field.scalar)];
+    case "list": {
+      if (field.listKind == "message") {
+        return [WireType.LengthDelimited];
+      }
+      const scalarType =
+        field.listKind == "enum" ? ScalarType.INT32 : field.scalar;
+      const packedPossible =
+        scalarType != ScalarType.STRING && scalarType != ScalarType.BYTES;
+      const type = scalarWireType(scalarType);
+      return packedPossible ? [type, WireType.LengthDelimited] : [type];
+    }
+  }
+}
+
+function scalarWireType(type: ScalarType): WireType {
+  switch (type) {
+    case ScalarType.BYTES:
+    case ScalarType.STRING:
+      return WireType.LengthDelimited;
+    case ScalarType.DOUBLE:
+    case ScalarType.FIXED64:
+    case ScalarType.SFIXED64:
+      return WireType.Bit64;
+    case ScalarType.FIXED32:
+    case ScalarType.SFIXED32:
+    case ScalarType.FLOAT:
+      return WireType.Bit32;
+    default:
+      return WireType.Varint;
+  }
 }
 
 /**
@@ -183,6 +231,7 @@ function compileMessage(desc: DescMessage): CompiledReader {
 function compileMessageReader(
   descString: string,
   fieldReaders: Map<number, CompiledFieldReader>,
+  wireTypes: Map<number, readonly WireType[]>,
 ): CompiledReader["read"] {
   return (message, reader, ctx, length) => {
     if (++ctx.depth > ctx.recursionLimit) {
@@ -196,8 +245,15 @@ function compileMessageReader(
     while (reader.pos < end) {
       const [fieldNo, wireType] = reader.tag();
       const fieldReader = fieldReaders.get(fieldNo);
-      if (fieldReader === undefined) {
-        // Use remaining recursion budget for skipping nested groups
+      const expected = wireTypes.get(fieldNo);
+      if (
+        fieldReader === undefined ||
+        expected === undefined ||
+        !expected.includes(wireType)
+      ) {
+        // An unknown field, or a known field with a wire type that does not
+        // match its declared type, is not decoded as that field. Skipping it
+        // keeps the reader aligned and preserves it as an unknown field.
         const data = reader.skip(
           wireType,
           fieldNo,
@@ -229,6 +285,7 @@ function compileMessageReader(
 function compileGroupReader(
   descString: string,
   fieldReaders: Map<number, CompiledFieldReader>,
+  wireTypes: Map<number, readonly WireType[]>,
 ): CompiledReader["readGroup"] {
   return (message, reader, ctx, fieldNo) => {
     if (++ctx.depth > ctx.recursionLimit) {
@@ -246,8 +303,14 @@ function compileGroupReader(
         break;
       }
       const fieldReader = fieldReaders.get(recordFieldNo);
-      if (fieldReader === undefined) {
-        // Use remaining recursion budget for skipping nested groups
+      const expected = wireTypes.get(recordFieldNo);
+      if (
+        fieldReader === undefined ||
+        expected === undefined ||
+        !expected.includes(wireType)
+      ) {
+        // Unknown field, or known field with a mismatched wire type: skip it
+        // instead of decoding it as the declared field.
         const data = reader.skip(
           wireType,
           recordFieldNo,
