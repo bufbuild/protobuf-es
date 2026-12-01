@@ -31,6 +31,7 @@ import {
 import {
   ApiSchema,
   EmptySchema,
+  FieldMaskSchema,
   FileDescriptorProtoSchema,
   StructSchema,
   ValueSchema,
@@ -732,3 +733,24 @@ function testBinary<Desc extends DescMessage>(
     assert.deepStrictEqual(fromBinary(desc, toBinary(desc, msg)), msg);
   });
 }
+
+void suite("fromBinary wire type validation", () => {
+  void test("does not decode a field with a mismatched wire type", () => {
+    // FieldMask.paths is field 1, LEN. A VARINT tag for field 1 must not be
+    // decoded as the string field (issue #1602). A lone mismatched record is
+    // skipped and leaves the declared field unset.
+    const mismatchOnly = fromBinary(
+      FieldMaskSchema,
+      Uint8Array.from([0x08, 0x02]),
+    );
+    assert.deepStrictEqual(mismatchOnly.paths, []);
+
+    // A mismatched record followed by a valid LEN record: only the valid one
+    // is decoded as `paths`, the VARINT one is skipped.
+    const mixed = fromBinary(
+      FieldMaskSchema,
+      Uint8Array.from([0x08, 0x02, 0x0a, 0x02, 0x61, 0x62]),
+    );
+    assert.deepStrictEqual(mixed.paths, ["ab"]);
+  });
+});
