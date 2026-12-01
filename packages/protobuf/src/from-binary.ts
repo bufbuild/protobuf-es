@@ -186,6 +186,10 @@ function compileMessage(desc: DescMessage): CompiledReader {
 function fieldWireTypes(field: DescField): readonly WireType[] {
   switch (field.fieldKind) {
     case "message":
+      // Groups (delimited encoding) use START_GROUP, not length-delimited.
+      return field.delimitedEncoding
+        ? [WireType.StartGroup]
+        : [WireType.LengthDelimited];
     case "map":
       return [WireType.LengthDelimited];
     case "enum":
@@ -194,7 +198,9 @@ function fieldWireTypes(field: DescField): readonly WireType[] {
       return [scalarWireType(field.scalar)];
     case "list": {
       if (field.listKind == "message") {
-        return [WireType.LengthDelimited];
+        return field.delimitedEncoding
+          ? [WireType.StartGroup]
+          : [WireType.LengthDelimited];
       }
       const scalarType =
         field.listKind == "enum" ? ScalarType.INT32 : field.scalar;
