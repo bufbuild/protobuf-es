@@ -191,8 +191,6 @@ function compileMessageReader(
       );
     }
     const end = reader.pos + length;
-    const unknownFields =
-      (message.$unknown as UnknownField[] | undefined) ?? [];
     while (reader.pos < end) {
       const [fieldNo, wireType] = reader.tag();
       const fieldReader = fieldReaders.get(fieldNo);
@@ -204,14 +202,11 @@ function compileMessageReader(
           ctx.recursionLimit - ctx.depth,
         );
         if (ctx.readUnknownFields) {
-          unknownFields.push({ no: fieldNo, wireType, data });
+          addUnknownField(message, fieldNo, wireType, data);
         }
         continue;
       }
       fieldReader(message, reader, ctx, wireType);
-    }
-    if (unknownFields.length > 0) {
-      message.$unknown = unknownFields;
     }
     ctx.depth--;
   };
@@ -233,8 +228,6 @@ function compileGroupReader(
     }
     let recordFieldNo: number | undefined;
     let wireType: WireType | undefined;
-    const unknownFields =
-      (message.$unknown as UnknownField[] | undefined) ?? [];
     while (reader.pos < reader.len) {
       [recordFieldNo, wireType] = reader.tag();
       if (wireType == WireType.EndGroup) {
@@ -249,7 +242,7 @@ function compileGroupReader(
           ctx.recursionLimit - ctx.depth,
         );
         if (ctx.readUnknownFields) {
-          unknownFields.push({ no: recordFieldNo, wireType, data });
+          addUnknownField(message, recordFieldNo, wireType, data);
         }
         continue;
       }
@@ -258,11 +251,25 @@ function compileGroupReader(
     if (wireType != WireType.EndGroup || recordFieldNo !== fieldNo) {
       throw new Error("invalid end group tag");
     }
-    if (unknownFields.length > 0) {
-      message.$unknown = unknownFields;
-    }
     ctx.depth--;
   };
+}
+
+/**
+ * Add an unknown field to the message.
+ */
+function addUnknownField(
+  message: Record<string, unknown>,
+  no: number,
+  wireType: WireType,
+  data: Uint8Array,
+): void {
+  const unknownFields = message.$unknown as UnknownField[] | undefined;
+  if (unknownFields === undefined) {
+    message.$unknown = [{ no, wireType, data }];
+  } else {
+    unknownFields.push({ no, wireType, data });
+  }
 }
 
 /**
@@ -350,14 +357,7 @@ function compileEnumFieldReader(
     } else if (ctx.readUnknownFields) {
       const bytes: number[] = [];
       varint32write(val, bytes);
-      const unknownFields =
-        (message.$unknown as UnknownField[] | undefined) ?? [];
-      unknownFields.push({
-        no: fieldNo,
-        wireType,
-        data: new Uint8Array(bytes),
-      });
-      message.$unknown = unknownFields;
+      addUnknownField(message, fieldNo, wireType, new Uint8Array(bytes));
     }
   };
 }
