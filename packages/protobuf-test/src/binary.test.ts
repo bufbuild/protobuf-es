@@ -28,7 +28,13 @@ import {
   type DescMessage,
   protoInt64,
 } from "@bufbuild/protobuf";
-import { EmptySchema, StructSchema, ValueSchema } from "@bufbuild/protobuf/wkt";
+import {
+  ApiSchema,
+  EmptySchema,
+  FileDescriptorProtoSchema,
+  StructSchema,
+  ValueSchema,
+} from "@bufbuild/protobuf/wkt";
 import {
   RepeatedScalarValuesMessageSchema,
   ScalarValuesMessageSchema,
@@ -653,6 +659,42 @@ void suite("fromBinary recursion limit", () => {
     // The same group depth is accepted when the message depth leaves room.
     assert.doesNotThrow(() =>
       fromBinary(TestAllTypesProto3Schema, nest(30, 60)),
+    );
+  });
+});
+
+void suite("fromBinary with a field that exceeds its parent's length", () => {
+  test("rejects a field that exceeds the message", () => {
+    // source_context with length 2, but its file_name has length 4
+    assert.throws(
+      () =>
+        fromBinary(
+          ApiSchema,
+          new Uint8Array([0x2a, 0x02, 0x0a, 0x04, 0x61, 0x62, 0x63, 0x64]),
+        ),
+      /cannot decode message google.protobuf.SourceContext from binary: field exceeds the length of the message/,
+    );
+  });
+  test("rejects an element that exceeds the packed field", () => {
+    // public_dependency with length 1, but its varint has 2 bytes
+    assert.throws(
+      () =>
+        fromBinary(
+          FileDescriptorProtoSchema,
+          new Uint8Array([0x52, 0x01, 0x80, 0x01]),
+        ),
+      /cannot decode field google.protobuf.FileDescriptorProto.public_dependency from binary: element exceeds the length of the packed field/,
+    );
+  });
+  test("rejects a field that exceeds the map entry", () => {
+    // fields entry with length 2, but its key has length 3
+    assert.throws(
+      () =>
+        fromBinary(
+          StructSchema,
+          new Uint8Array([0x0a, 0x02, 0x0a, 0x03, 0x61, 0x62, 0x63]),
+        ),
+      /cannot decode field google.protobuf.Struct.fields from binary: field exceeds the length of the map entry/,
     );
   });
 });
