@@ -2,11 +2,17 @@
 
 We'd love your help making `protobuf-es` better!
 
-If you'd like to add new exported APIs, please [open an issue][open-issue]
-describing your proposal &mdash; discussing API changes ahead of time makes
-pull request review much smoother. In your issue, pull request, and any other
-communications, please remember to treat your fellow contributors with
-respect!
+Before you open a pull request, [open an issue][open-issue] or find an existing
+one, and wait until a maintainer has replied that a pull request is welcome.
+That reply means we agree the problem is real and worth solving. If your change
+adds or changes exported APIs, please agree on the API in the issue as well. We
+may close pull requests from outside contributors without such an issue.
+
+If you found a security problem, don't open an issue or a pull request: please
+[report it privately][security].
+
+In your issue, pull request, and any other communications, please remember to
+treat your fellow contributors with respect!
 
 When you open an issue or a pull request, we'll ask how you use protobuf-es.
 Knowing how the library is used helps us weigh a change, so tell us a little
@@ -69,7 +75,7 @@ git commit -a
 git push origin cool_new_feature
 ```
 
-Then use the GitHub UI to open a pull request.
+Then use the GitHub UI to open a pull request, and link the issue it is for.
 
 At this point, you're waiting on us to review your changes. We _try_ to respond
 to issues and pull requests within a few business days, and we may suggest some
@@ -85,5 +91,6 @@ We're much more likely to approve your changes if you:
 
 [fork]: https://github.com/bufbuild/protobuf-es/fork
 [open-issue]: https://github.com/bufbuild/protobuf-es/issues/new
+[security]: https://github.com/bufbuild/protobuf-es/security/advisories/new
 [cla]: https://cla-assistant.io/bufbuild/protobuf-es
 [commit-message]: http://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html

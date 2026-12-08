@@ -68,7 +68,8 @@ jobs:
             // Returns the answer below the heading of a field: the lines up to
             // the next heading of a field of the same form. Returns undefined
             // without the heading. GitHub puts the answer of a field with
-            // `render` into a code block, so lines with a code fence are dropped.
+            // `render` into a code block, so lines that are only a code fence
+            // are dropped.
             function findAnswer(form, label) {
               const start = lines.indexOf(`### ${label}`);
               if (start < 0) {
@@ -77,7 +78,7 @@ jobs:
               const rest = lines.slice(start + 1);
               const end = rest.findIndex((line) => form.all.some((l) => line === `### ${l}`));
               return (end < 0 ? rest : rest.slice(0, end))
-                .filter((line) => !line.startsWith("```"))
+                .filter((line) => !/^`{3,}[^`]*$/.test(line))
                 .join("\n")
                 .trim();
             }

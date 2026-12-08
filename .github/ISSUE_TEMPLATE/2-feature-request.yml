@@ -9,7 +9,7 @@ body:
       description: |
         Describe the problem before the solution. What do you want to achieve, why is it hard or impossible today, and what do you do instead for now?
 
-        If this needs a new API, please wait for our reply here before you open a pull request for it.
+        Please wait for our reply here before you open a pull request.
     validations:
       required: true
   - type: textarea

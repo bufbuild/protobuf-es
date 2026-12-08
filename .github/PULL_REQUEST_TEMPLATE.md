@@ -2,6 +2,7 @@ Thank you for contributing!
 
 Please take some time to make it easier for us to review your pull request:
 
+- Link the issue this pull request is for.
 - Describe clearly what you're changing, why, and how you verified the change.
 - Use clear and concise commit messages to help us understand and review your PR.
 - Tell us how you use protobuf-es, and whether you used AI tools.

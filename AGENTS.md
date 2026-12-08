@@ -1,5 +1,6 @@
 ## Behavior
 
+- Before you change code for a pull request, check that there is an issue where a maintainer has replied that a pull request is welcome, see `.github/CONTRIBUTING.md`. If there is none, or you can't tell, stop and ask the user how to proceed. Do not open an issue yourself.
 - For code changes, make the MINIMAL change that satisfies the request. If you believe an optimization, refactor, or abstraction is warranted, make the minimal change first, then offer to make the larger change when you're done.
 - Never state an unverified result or mechanism in the declarative voice. Tag it inline: "unverified", "hypothesis".
 
@@ -40,3 +41,4 @@ Rules for any code written.
   - new code is worth its bundle size
   - tests would fail if the change were broken
 - Fix what the review finds, run `npm run all` again and commit any files it changes, then tell the user what was checked and what could not be verified.
+- Do not answer the questions in the pull request template yourself: how the user uses protobuf-es, and whether AI tools were used. Ask the user and use their words.
