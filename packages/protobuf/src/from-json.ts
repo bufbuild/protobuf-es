@@ -1228,7 +1228,7 @@ function durationFromJson(duration: Duration, json: JsonValue) {
       `cannot decode message ${duration.$typeName} from JSON: ${formatVal(json)}`,
     );
   }
-  const match = json.match(/^(-?[0-9]+)(?:\.([0-9]+))?s/);
+  const match = json.match(/^(-?[0-9]+)(?:\.([0-9]{1,9}))?s$/);
   if (match === null) {
     throw new Error(
       `cannot decode message ${duration.$typeName} from JSON: ${formatVal(json)}`,
