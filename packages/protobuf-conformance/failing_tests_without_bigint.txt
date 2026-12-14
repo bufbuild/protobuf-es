@@ -43,7 +43,6 @@ Required.Editions_Proto3.JsonInput.Int64FieldTooLarge
 Required.Editions_Proto3.JsonInput.Int64FieldTooSmall
 Required.Editions_Proto3.JsonInput.Uint64FieldTooLarge
 
-# These are tracked in https://github.com/bufbuild/protobuf-es/issues/1591.
 Required.Editions_Proto2.ProtobufInput.BadLength_Varint32BitOverflow
 Required.Editions_Proto3.JsonInput.TimestampJsonInputHourTooLarge
 Required.Editions_Proto3.JsonInput.TimestampJsonInputNonLeapFeb29
