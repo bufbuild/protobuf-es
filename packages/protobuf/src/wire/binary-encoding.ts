@@ -12,7 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { assertLength, varint32read, varint64read } from "./varint.js";
+import {
+  assertLength,
+  maxVarint32Size,
+  varint32read,
+  varint64read,
+} from "./varint.js";
 import { protoInt64 } from "../proto-int64.js";
 import { emulateEncodeInto, getTextEncoding } from "./text-encoding.js";
 
@@ -624,7 +629,8 @@ export class BinaryReader {
       case WireType.LengthDelimited:
         const lenStart = this.pos;
         let len = this.uint32();
-        if (this.pos - lenStart >= 5) assertLength(this, lenStart);
+        if (this.pos - lenStart >= maxVarint32Size)
+          assertLength(this, lenStart);
         this.pos += len;
         break;
       case WireType.StartGroup:
@@ -780,7 +786,7 @@ export class BinaryReader {
     const lenStart = this.pos;
     let len = this.uint32(),
       start = this.pos;
-    if (start - lenStart >= 5) assertLength(this, lenStart);
+    if (start - lenStart >= maxVarint32Size) assertLength(this, lenStart);
     this.pos += len;
     this.assertBounds();
     return this.buf.subarray(start, start + len);
@@ -795,7 +801,7 @@ export class BinaryReader {
     const lenStart = this.pos;
     const len = this.uint32();
     const start = this.pos;
-    if (start - lenStart >= 5) assertLength(this, lenStart);
+    if (start - lenStart >= maxVarint32Size) assertLength(this, lenStart);
     this.pos += len;
     this.assertBounds();
     const buf = this.buf;

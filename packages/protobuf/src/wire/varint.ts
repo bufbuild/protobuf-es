@@ -356,30 +356,41 @@ export function varint32read<T extends ReaderLike>(this: T): number {
 }
 
 /**
+ * The most bytes a uint32 varint takes.
+ *
+ * @private
+ */
+export const maxVarint32Size = 5;
+
+/**
  * Read the length prefix of a length-delimited field.
+ *
+ * @private
  */
 export function readLength(reader: LengthReader): number {
   const start = reader.pos;
   const length = reader.uint32();
-  if (reader.pos - start >= 5) {
+  if (reader.pos - start >= maxVarint32Size) {
     assertLength(reader, start);
   }
   return length;
 }
 
 /**
- * Reject a length prefix of 5 bytes or more that does not fit in uint32. Call
- * it right after reading the length, with the position the length started at.
+ * Reject a long length prefix that does not fit in uint32. Call it right after
+ * reading the length, with the position the length started at.
  *
  * Unlike `uint32` values, which are truncated to 32 bits, such a length is an
  * error: truncating it would misread the data that follows.
+ *
+ * @private
  */
 export function assertLength(reader: LengthReader, start: number): void {
   const bytesRead = reader.pos - start;
   // Step back to read the last byte again. A fifth byte above 0x0f holds bits
   // that do not fit in uint32.
   reader.pos--;
-  if (bytesRead > 5 || reader.uint32() > 0x0f) {
+  if (bytesRead > maxVarint32Size || reader.uint32() > 0x0f) {
     throw new Error("illegal length: varint overflows uint32");
   }
 }
