@@ -1,0 +1,9 @@
+# These are tracked in https://github.com/bufbuild/protobuf-es/issues/1591.
+Required.Editions_Proto2.ProtobufInput.BadLength_Varint32BitOverflow
+Required.Editions_Proto3.JsonInput.TimestampJsonInputHourTooLarge
+Required.Editions_Proto3.JsonInput.TimestampJsonInputNonLeapFeb29
+Required.Editions_Proto3.ProtobufInput.BadLength_Varint32BitOverflow
+Required.Proto2.ProtobufInput.BadLength_Varint32BitOverflow
+Required.Proto3.JsonInput.TimestampJsonInputHourTooLarge
+Required.Proto3.JsonInput.TimestampJsonInputNonLeapFeb29
+Required.Proto3.ProtobufInput.BadLength_Varint32BitOverflow
