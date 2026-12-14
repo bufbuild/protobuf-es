@@ -367,6 +367,11 @@ export declare type ComplexOptionType1 = Message<"proto2_unittest.ComplexOptionT
    * @generated from field: map<string, int32> my_map = 5;
    */
   myMap: { [key: string]: number };
+
+  /**
+   * @generated from field: map<string, proto2_unittest.ComplexOptionType3> submsg_map = 6;
+   */
+  submsgMap: { [key: string]: ComplexOptionType3 };
 };
 
 /**
