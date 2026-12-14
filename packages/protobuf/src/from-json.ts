@@ -1185,6 +1185,8 @@ function anyFromJson(any: Any, json: JsonValue, ctx: JsonReadContext) {
   anyPack(desc, message as unknown as Message, any);
 }
 
+const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
 function timestampFromJson(timestamp: Timestamp, json: JsonValue) {
   if (typeof json !== "string") {
     throw new Error(
@@ -1203,7 +1205,17 @@ function timestampFromJson(timestamp: Timestamp, json: JsonValue) {
     // biome-ignore format: want this to read well
     matches[1] + "-" + matches[2] + "-" + matches[3] + "T" + matches[4] + ":" + matches[5] + ":" + matches[6] + (matches[8] ? matches[8] : "Z"),
   );
-  if (Number.isNaN(ms)) {
+
+  // Date.parse rolls invalid days into the next month and accepts hour 24.
+  const year = Number(matches[1]);
+  const month = Number(matches[2]);
+  const isLeapFeb =
+    month == 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  if (
+    Number.isNaN(ms) ||
+    Number(matches[3]) > (isLeapFeb ? 29 : daysInMonth[month - 1]) ||
+    Number(matches[4]) > 23
+  ) {
     throw new Error(
       `cannot decode message ${timestamp.$typeName} from JSON: invalid RFC 3339 string`,
     );
@@ -1213,6 +1225,7 @@ function timestampFromJson(timestamp: Timestamp, json: JsonValue) {
       `cannot decode message ${timestamp.$typeName} from JSON: must be from 0001-01-01T00:00:00Z to 9999-12-31T23:59:59Z inclusive`,
     );
   }
+
   timestamp.seconds = protoInt64.parse(ms / 1000);
   timestamp.nanos = 0;
   if (matches[7]) {
