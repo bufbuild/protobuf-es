@@ -316,11 +316,15 @@ export function varint32write(value: number, bytes: number[]): void {
 }
 
 /**
- * Read an unsigned 32 bit varint.
+ * Read an unsigned 32 bit varint. If `checked` is true, throw on varints that
+ * overflow uint32 instead of truncating them.
  *
  * See https://github.com/protocolbuffers/protobuf/blob/8a71927d74a4ce34efe2d8769fda198f52d20d12/js/experimental/runtime/kernel/buffer_decoder.js#L220
  */
-export function varint32read<T extends ReaderLike>(this: T): number {
+export function varint32read<T extends ReaderLike>(
+  this: T,
+  checked?: boolean,
+): number {
   let b = this.buf[this.pos++];
   if ((b & 0x80) === 0) {
     this.assertBounds();
@@ -347,6 +351,9 @@ export function varint32read<T extends ReaderLike>(this: T): number {
   }
   // Extract only last 4 bits
   b = this.buf[this.pos++];
+  if (checked && b > 0x0f) {
+    throw new Error("invalid varint: overflows uint32");
+  }
   result |= (b & 0x0f) << 28;
   for (let readBytes = 5; (b & 0x80) !== 0 && readBytes < 10; readBytes++)
     b = this.buf[this.pos++];

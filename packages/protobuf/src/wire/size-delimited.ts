@@ -179,7 +179,7 @@ export function sizeDelimitedPeek(
       const reader = new BinaryReader(data);
       let size: number;
       try {
-        size = reader.uint32();
+        size = reader.uint32(true);
       } catch (e) {
         if (e instanceof RangeError) {
           return sizeEof;

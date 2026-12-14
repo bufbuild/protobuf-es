@@ -308,7 +308,7 @@ void suite("BinaryReader", () => {
         ]),
       );
       assert.throws(() => reader.tag(), {
-        message: "illegal tag: varint overflows uint32",
+        message: "invalid varint: overflows uint32",
       });
     });
     void test("should reject 5-byte varint whose value overflows uint32", () => {
@@ -316,7 +316,7 @@ void suite("BinaryReader", () => {
         new Uint8Array([field1TagContinued, 0x80, 0x80, 0x80, 0x40]),
       );
       assert.throws(() => reader.tag(), {
-        message: "illegal tag: varint overflows uint32",
+        message: "invalid varint: overflows uint32",
       });
     });
     void test("should reject field number 0", () => {
