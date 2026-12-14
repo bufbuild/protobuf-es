@@ -497,6 +497,13 @@ void suite("JSON serialization", () => {
           "-0.000000005s",
         );
       });
+      void test("fromJson rejects malformed strings", () => {
+        for (const json of ["1.0000000001s", "1sgarbage", "1.5s.7s"]) {
+          assert.throws(() => fromJson(DurationSchema, json), {
+            message: `cannot decode message google.protobuf.Duration from JSON: "${json}"`,
+          });
+        }
+      });
       void suite("toJson errors", () => {
         void test("seconds too large", () => {
           const duration = create(DurationSchema, {
