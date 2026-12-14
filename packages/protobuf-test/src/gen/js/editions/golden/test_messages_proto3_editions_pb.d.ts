@@ -1019,3 +1019,30 @@ export enum ForeignEnum {
  */
 export declare const ForeignEnumSchema: GenEnum<ForeignEnum>;
 
+/**
+ * @generated from enum protobuf_test_messages.editions.proto3.DeprecatedEnum
+ * @deprecated
+ */
+export enum DeprecatedEnum {
+  /**
+   * @generated from enum value: DEPRECATED_ENUM_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: DEPRECATED_ENUM_VALUE1 = 1;
+   */
+  VALUE1 = 1,
+
+  /**
+   * @generated from enum value: DEPRECATED_ENUM_VALUE2 = 2;
+   */
+  VALUE2 = 2,
+}
+
+/**
+ * Describes the enum protobuf_test_messages.editions.proto3.DeprecatedEnum.
+ * @deprecated
+ */
+export declare const DeprecatedEnumSchema: GenEnum<DeprecatedEnum>;
+

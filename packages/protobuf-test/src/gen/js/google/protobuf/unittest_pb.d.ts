@@ -3893,6 +3893,49 @@ export declare type OpenEnumMessage = Message<"proto2_unittest.OpenEnumMessage">
    * @generated from field: repeated proto2_unittest.ForeignEnum repeated_closed = 4;
    */
   repeatedClosed: ForeignEnum[];
+
+  /**
+   * @generated from field: proto2_unittest.OpenEnumMessage.ClosedSmallEnum opt_closed_small = 5;
+   */
+  optClosedSmall: OpenEnumMessage_ClosedSmallEnum;
+
+  /**
+   * @generated from field: repeated proto2_unittest.OpenEnumMessage.ClosedSmallEnum repeated_closed_small = 6;
+   */
+  repeatedClosedSmall: OpenEnumMessage_ClosedSmallEnum[];
+
+  /**
+   * @generated from field: proto2_unittest.OpenEnumMessage.ClosedLargeEnum opt_closed_large = 7;
+   */
+  optClosedLarge: OpenEnumMessage_ClosedLargeEnum;
+
+  /**
+   * @generated from field: repeated proto2_unittest.OpenEnumMessage.ClosedLargeEnum repeated_closed_large = 8;
+   */
+  repeatedClosedLarge: OpenEnumMessage_ClosedLargeEnum[];
+
+  /**
+   * @generated from oneof proto2_unittest.OpenEnumMessage.enum_oneof
+   */
+  enumOneof: {
+    /**
+     * @generated from field: proto2_unittest.OpenEnumMessage.TestEnum oneof_open = 9;
+     */
+    value: OpenEnumMessage_TestEnum;
+    case: "oneofOpen";
+  } | {
+    /**
+     * @generated from field: proto2_unittest.OpenEnumMessage.ClosedSmallEnum oneof_closed_small = 10;
+     */
+    value: OpenEnumMessage_ClosedSmallEnum;
+    case: "oneofClosedSmall";
+  } | {
+    /**
+     * @generated from field: proto2_unittest.OpenEnumMessage.ClosedLargeEnum oneof_closed_large = 11;
+     */
+    value: OpenEnumMessage_ClosedLargeEnum;
+    case: "oneofClosedLarge";
+  } | { case: undefined; value?: undefined };
 };
 
 /**
@@ -3931,6 +3974,53 @@ export enum OpenEnumMessage_TestEnum {
  * Describes the enum proto2_unittest.OpenEnumMessage.TestEnum.
  */
 export declare const OpenEnumMessage_TestEnumSchema: GenEnum<OpenEnumMessage_TestEnum>;
+
+/**
+ * @generated from enum proto2_unittest.OpenEnumMessage.ClosedSmallEnum
+ * @generated with option features.enum_type = CLOSED
+ */
+export enum OpenEnumMessage_ClosedSmallEnum {
+  /**
+   * @generated from enum value: CLOSED_SMALL_ZERO = 0;
+   */
+  CLOSED_SMALL_ZERO = 0,
+
+  /**
+   * @generated from enum value: CLOSED_SMALL_ONE = 1;
+   */
+  CLOSED_SMALL_ONE = 1,
+}
+
+/**
+ * Describes the enum proto2_unittest.OpenEnumMessage.ClosedSmallEnum.
+ */
+export declare const OpenEnumMessage_ClosedSmallEnumSchema: GenEnum<OpenEnumMessage_ClosedSmallEnum>;
+
+/**
+ * @generated from enum proto2_unittest.OpenEnumMessage.ClosedLargeEnum
+ * @generated with option features.enum_type = CLOSED
+ */
+export enum OpenEnumMessage_ClosedLargeEnum {
+  /**
+   * @generated from enum value: CLOSED_LARGE_MIN = -2147483648;
+   */
+  CLOSED_LARGE_MIN = -2147483648,
+
+  /**
+   * @generated from enum value: CLOSED_LARGE_ZERO = 0;
+   */
+  CLOSED_LARGE_ZERO = 0,
+
+  /**
+   * @generated from enum value: CLOSED_LARGE_MAX = 2147483647;
+   */
+  CLOSED_LARGE_MAX = 2147483647,
+}
+
+/**
+ * Describes the enum proto2_unittest.OpenEnumMessage.ClosedLargeEnum.
+ */
+export declare const OpenEnumMessage_ClosedLargeEnumSchema: GenEnum<OpenEnumMessage_ClosedLargeEnum>;
 
 /**
  * Tests eager verification of a lazy message field.

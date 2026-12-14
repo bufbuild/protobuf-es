@@ -26,5 +26,5 @@ import { file_google_protobuf_json_enumvalue_options } from "./json_enumvalue_op
  * Describes the file google/protobuf/json_options.proto.
  */
 export const file_google_protobuf_json_options: GenFile = /*@__PURE__*/
-  fileDesc("CiJnb29nbGUvcHJvdG9idWYvanNvbl9vcHRpb25zLnByb3RvEgJwYkIaChhjb20uZ29vZ2xlLnByb3RvYnVmLnV0aWxQAGIIZWRpdGlvbnNw6Qc", [file_google_protobuf_json_enumvalue_options]);
+  fileDesc("CiJnb29nbGUvcHJvdG9idWYvanNvbl9vcHRpb25zLnByb3RvEgJwYkJKChhjb20uZ29vZ2xlLnByb3RvYnVmLnV0aWxaLmdvb2dsZS5nb2xhbmcub3JnL3Byb3RvYnVmL3R5cGVzL2pzb25vcHRpb25zcGJQAGIIZWRpdGlvbnNw6Qc", [file_google_protobuf_json_enumvalue_options]);
 
