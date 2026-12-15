@@ -525,6 +525,21 @@ void suite("JSON serialization", () => {
               "cannot encode message google.protobuf.Duration to JSON: value out of range",
           });
         });
+        void test("nanos out of range", () => {
+          for (const [seconds, nanos] of [
+            [1, 1000000000],
+            [-1, -1000000000],
+          ]) {
+            const duration = create(DurationSchema, {
+              seconds: protoInt64.parse(seconds),
+              nanos,
+            });
+            assert.throws(() => toJson(DurationSchema, duration), {
+              message:
+                "cannot encode message google.protobuf.Duration to JSON: value out of range",
+            });
+          }
+        });
         void test("seconds wrong sign", () => {
           const duration = create(DurationSchema, {
             seconds: protoInt64.parse(-1),

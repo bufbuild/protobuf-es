@@ -191,8 +191,6 @@ function compileMessageReader(
       );
     }
     const end = reader.pos + length;
-    const unknownFields =
-      (message.$unknown as UnknownField[] | undefined) ?? [];
     while (reader.pos < end) {
       const [fieldNo, wireType] = reader.tag();
       const fieldReader = fieldReaders.get(fieldNo);
@@ -204,7 +202,7 @@ function compileMessageReader(
           ctx.recursionLimit - ctx.depth,
         );
         if (ctx.readUnknownFields) {
-          unknownFields.push({ no: fieldNo, wireType, data });
+          addUnknownField(message, fieldNo, wireType, data);
         }
         continue;
       }
@@ -214,9 +212,6 @@ function compileMessageReader(
       throw new Error(
         `cannot decode ${descString} from binary: field exceeds the length of the message`,
       );
-    }
-    if (unknownFields.length > 0) {
-      message.$unknown = unknownFields;
     }
     ctx.depth--;
   };
@@ -238,8 +233,6 @@ function compileGroupReader(
     }
     let recordFieldNo: number | undefined;
     let wireType: WireType | undefined;
-    const unknownFields =
-      (message.$unknown as UnknownField[] | undefined) ?? [];
     while (reader.pos < reader.len) {
       [recordFieldNo, wireType] = reader.tag();
       if (wireType == WireType.EndGroup) {
@@ -254,7 +247,7 @@ function compileGroupReader(
           ctx.recursionLimit - ctx.depth,
         );
         if (ctx.readUnknownFields) {
-          unknownFields.push({ no: recordFieldNo, wireType, data });
+          addUnknownField(message, recordFieldNo, wireType, data);
         }
         continue;
       }
@@ -263,11 +256,25 @@ function compileGroupReader(
     if (wireType != WireType.EndGroup || recordFieldNo !== fieldNo) {
       throw new Error("invalid end group tag");
     }
-    if (unknownFields.length > 0) {
-      message.$unknown = unknownFields;
-    }
     ctx.depth--;
   };
+}
+
+/**
+ * Add an unknown field to the message.
+ */
+function addUnknownField(
+  message: Record<string, unknown>,
+  no: number,
+  wireType: WireType,
+  data: Uint8Array,
+): void {
+  const unknownFields = message.$unknown as UnknownField[] | undefined;
+  if (unknownFields === undefined) {
+    message.$unknown = [{ no, wireType, data }];
+  } else {
+    unknownFields.push({ no, wireType, data });
+  }
 }
 
 /**
@@ -355,14 +362,7 @@ function compileEnumFieldReader(
     } else if (ctx.readUnknownFields) {
       const bytes: number[] = [];
       varint32write(val, bytes);
-      const unknownFields =
-        (message.$unknown as UnknownField[] | undefined) ?? [];
-      unknownFields.push({
-        no: fieldNo,
-        wireType,
-        data: new Uint8Array(bytes),
-      });
-      message.$unknown = unknownFields;
+      addUnknownField(message, fieldNo, wireType, new Uint8Array(bytes));
     }
   };
 }
@@ -413,7 +413,7 @@ function compileChildReader(
       compiledChild.readGroup(child, reader, ctx, fieldNo);
   }
   return (child, reader, ctx) =>
-    compiledChild.read(child, reader, ctx, reader.uint32());
+    compiledChild.read(child, reader, ctx, reader.length());
 }
 
 function compileListFieldReader(
@@ -441,7 +441,7 @@ function compileListFieldReader(
   return (message, reader, ctx, wireType) => {
     const items = message[localName] as unknown[];
     if (wireType == WireType.LengthDelimited && packedPossible) {
-      const end = reader.uint32() + reader.pos;
+      const end = reader.length() + reader.pos;
       while (reader.pos < end) {
         items.push(readScalar(reader));
       }
@@ -504,7 +504,7 @@ function compileMapFieldReader(
       // value, like any other singular message field.
       readValue = (reader, ctx, existing) => {
         const child = toMessage(existing);
-        readChild(child, reader, ctx, reader.uint32());
+        readChild(child, reader, ctx, reader.length());
         return toLocal(child);
       };
       valueDefault = () => toLocal(toMessage(undefined));
@@ -516,7 +516,7 @@ function compileMapFieldReader(
     let key: unknown;
     let val: unknown;
     // Read the length of the map entry, which is a varint.
-    const len = reader.uint32();
+    const len = reader.length();
     // Calculate end AFTER advancing reader.pos (above), so that reader.pos is
     // at the start of the map entry.
     const end = reader.pos + len;
