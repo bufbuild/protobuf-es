@@ -51,7 +51,9 @@ import {
 import { OneofMessageSchema } from "./gen/ts/extra/msg-oneof_pb.js";
 import { JsonNamesMessageSchema } from "./gen/ts/extra/msg-json-names_pb.js";
 import { JSTypeProto2NormalMessageSchema } from "./gen/ts/extra/jstype-proto2_pb.js";
+import { TestAllTypesProto2Schema } from "./gen/ts/google/protobuf/test_messages_proto2_pb.js";
 import { TestAllTypesProto3Schema } from "./gen/ts/google/protobuf/test_messages_proto3_pb.js";
+import { Edition2023MessageSchema } from "./gen/ts/extra/edition2023_pb.js";
 import { Proto3MessageSchema } from "./gen/ts/extra/proto3_pb.js";
 import { compileMessage } from "./helpers.js";
 import { BinaryReader, BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
@@ -542,6 +544,99 @@ void suite("map entry with unknown field on binary input", () => {
     const msg = fromBinary(MapsMessageSchema, bytes);
     assert.deepStrictEqual(msg.strStrField, { k: "v" });
     assert.strictEqual(msg.$unknown, undefined);
+  });
+});
+
+void suite("closed enum with undeclared value on binary input", () => {
+  // The number 99 is not declared by the closed enums used here, so it is
+  // kept as an unknown field. It must not be lost when the same message
+  // holds other unknown fields.
+  const enumNo = TestAllTypesProto2Schema.field.optionalNestedEnum.number;
+  const enumRecord = {
+    no: enumNo,
+    wireType: WireType.Varint,
+    data: new Uint8Array([99]),
+  };
+  const otherNo = 9999; // unknown field
+  const otherRecord = {
+    no: otherNo,
+    wireType: WireType.Varint,
+    data: new Uint8Array([1]),
+  };
+  void test("keeps the value when followed by an unknown field", () => {
+    const bytes = new BinaryWriter()
+      .tag(enumNo, WireType.Varint)
+      .int32(99)
+      .tag(otherNo, WireType.Varint)
+      .int32(1)
+      .finish();
+    const msg = fromBinary(TestAllTypesProto2Schema, bytes);
+    assert.strictEqual(
+      isFieldSet(msg, TestAllTypesProto2Schema.field.optionalNestedEnum),
+      false,
+    );
+    assert.deepStrictEqual(msg.$unknown, [enumRecord, otherRecord]);
+    assert.deepStrictEqual(toBinary(TestAllTypesProto2Schema, msg), bytes);
+  });
+  void test("keeps the value when preceded by an unknown field", () => {
+    const bytes = new BinaryWriter()
+      .tag(otherNo, WireType.Varint)
+      .int32(1)
+      .tag(enumNo, WireType.Varint)
+      .int32(99)
+      .finish();
+    const msg = fromBinary(TestAllTypesProto2Schema, bytes);
+    assert.deepStrictEqual(msg.$unknown, [otherRecord, enumRecord]);
+    assert.deepStrictEqual(toBinary(TestAllTypesProto2Schema, msg), bytes);
+  });
+  void test("drops the value with readUnknownFields: false", () => {
+    const bytes = new BinaryWriter()
+      .tag(enumNo, WireType.Varint)
+      .int32(99)
+      .finish();
+    const msg = fromBinary(TestAllTypesProto2Schema, bytes, {
+      readUnknownFields: false,
+    });
+    assert.strictEqual(msg.$unknown, undefined);
+  });
+  void test("keeps the value in a message with delimited encoding", () => {
+    // Edition2023Message has required fields, so it cannot be serialized
+    // again without setting them. This only asserts the unknown fields.
+    const field = Edition2023MessageSchema.field;
+    const closedEnumNo = field.explicitEnumClosedField.number;
+    const delimitedNo = field.explicitMessageDelimitedField.number;
+    const closedEnumRecord = { ...enumRecord, no: closedEnumNo };
+    const enumFirst = fromBinary(
+      Edition2023MessageSchema,
+      new BinaryWriter()
+        .tag(delimitedNo, WireType.StartGroup)
+        .tag(closedEnumNo, WireType.Varint)
+        .int32(99)
+        .tag(otherNo, WireType.Varint)
+        .int32(1)
+        .tag(delimitedNo, WireType.EndGroup)
+        .finish(),
+    );
+    assert.strictEqual(enumFirst.$unknown, undefined);
+    assert.deepStrictEqual(enumFirst.explicitMessageDelimitedField?.$unknown, [
+      closedEnumRecord,
+      otherRecord,
+    ]);
+    const enumLast = fromBinary(
+      Edition2023MessageSchema,
+      new BinaryWriter()
+        .tag(delimitedNo, WireType.StartGroup)
+        .tag(otherNo, WireType.Varint)
+        .int32(1)
+        .tag(closedEnumNo, WireType.Varint)
+        .int32(99)
+        .tag(delimitedNo, WireType.EndGroup)
+        .finish(),
+    );
+    assert.deepStrictEqual(enumLast.explicitMessageDelimitedField?.$unknown, [
+      otherRecord,
+      closedEnumRecord,
+    ]);
   });
 });
 
