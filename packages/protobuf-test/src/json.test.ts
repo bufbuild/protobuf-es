@@ -589,6 +589,91 @@ void suite("JSON serialization", () => {
       decode("2025-01-27T11:42:15Z", 1737978135, 0);
     });
     void suite("Timestamp", () => {
+      void test("fromJson checks the last day of every month", () => {
+        const lastDays = [
+          ["2001-01-31", "2001-01-32"],
+          ["2001-02-28", "2001-02-29"],
+          ["2004-02-29", "2004-02-30"],
+          ["1900-02-28", "1900-02-29"],
+          ["2000-02-29", "2000-02-30"],
+          ["2001-03-31", "2001-03-32"],
+          ["2001-04-30", "2001-04-31"],
+          ["2001-05-31", "2001-05-32"],
+          ["2001-06-30", "2001-06-31"],
+          ["2001-07-31", "2001-07-32"],
+          ["2001-08-31", "2001-08-32"],
+          ["2001-09-30", "2001-09-31"],
+          ["2001-10-31", "2001-10-32"],
+          ["2001-11-30", "2001-11-31"],
+          ["2001-12-31", "2001-12-32"],
+        ];
+        for (const [lastDay, dayAfter] of lastDays) {
+          assert.doesNotThrow(
+            () => fromJson(TimestampSchema, `${lastDay}T00:00:00Z`),
+            lastDay,
+          );
+          assert.throws(
+            () => fromJson(TimestampSchema, `${dayAfter}T00:00:00Z`),
+            {
+              message:
+                "cannot decode message google.protobuf.Timestamp from JSON: invalid RFC 3339 string",
+            },
+            dayAfter,
+          );
+        }
+      });
+      void test("fromJson checks the last value of the year and time fields", () => {
+        const lastValues = [
+          ["9999-12-31T23:59:59Z", "10000-01-01T00:00:00Z"],
+          ["2001-01-01T23:00:00Z", "2001-01-01T24:00:00Z"],
+          ["2001-01-01T00:59:00Z", "2001-01-01T00:60:00Z"],
+          ["2001-01-01T00:00:59Z", "2001-01-01T00:00:60Z"],
+          ["2001-01-01T00:00:00.999999999Z", "2001-01-01T00:00:00.9999999991Z"],
+          ["2001-01-01T00:00:00+23:00", "2001-01-01T00:00:00+24:00"],
+          ["2001-01-01T00:00:00-23:00", "2001-01-01T00:00:00-24:00"],
+          ["2001-01-01T00:00:00+00:59", "2001-01-01T00:00:00+00:60"],
+          ["2001-01-01T00:00:00-00:59", "2001-01-01T00:00:00-00:60"],
+        ];
+        for (const [lastValue, valueAfter] of lastValues) {
+          assert.doesNotThrow(
+            () => fromJson(TimestampSchema, lastValue),
+            lastValue,
+          );
+          assert.throws(
+            () => fromJson(TimestampSchema, valueAfter),
+            {
+              message:
+                "cannot decode message google.protobuf.Timestamp from JSON: invalid RFC 3339 string",
+            },
+            valueAfter,
+          );
+        }
+      });
+      void test("fromJson rejects malformed strings", () => {
+        const invalid = [
+          "2001-00-01T00:00:00Z",
+          "2001-13-01T00:00:00Z",
+          "2001-01-00T00:00:00Z",
+          "2001-01-01T00:00:00.Z",
+          "2001-01-01T00:00:00",
+          "2001-01-01t00:00:00Z",
+          "2001-01-01T00:00:00z",
+          "2001-01-01T00:00:00+0100",
+          "2001-1-01T00:00:00Z",
+          " 2001-01-01T00:00:00Z",
+          "2001-01-01T00:00:00Z ",
+        ];
+        for (const json of invalid) {
+          assert.throws(
+            () => fromJson(TimestampSchema, json),
+            {
+              message:
+                "cannot decode message google.protobuf.Timestamp from JSON: invalid RFC 3339 string",
+            },
+            json,
+          );
+        }
+      });
       void test("toJson errors", () => {
         void test("nanos too large", () => {
           const timestamp = create(TimestampSchema, {

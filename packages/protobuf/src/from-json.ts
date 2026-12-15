@@ -1185,7 +1185,24 @@ function anyFromJson(any: Any, json: JsonValue, ctx: JsonReadContext) {
   anyPack(desc, message as unknown as Message, any);
 }
 
-const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const timestampRegExp = new RegExp(
+  // 4-digit calendar year.
+  "^((?:[0-9]{4}-(?:" +
+    // Days 01 to 31 in months with 31 days.
+    "(?:0[13578]|1[02])-(?:0[1-9]|[12][0-9]|3[01])" +
+    // Days 01 to 30 in months with 30 days.
+    "|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)" +
+    // Days 01 to 28 in February.
+    "|02-(?:0[1-9]|1[0-9]|2[0-8]))" +
+    // February 29 in leap years: every 4th year, but every 400th century.
+    "|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)" +
+    // Hours 00 to 23, minutes and seconds 00 to 59.
+    "T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])" +
+    // Fraction of a second, up to nanoseconds.
+    "(?:\\.([0-9]{1,9}))?" +
+    // Z or an offset.
+    "(Z|[+-][0-9]{2}:[0-9]{2})$",
+);
 
 function timestampFromJson(timestamp: Timestamp, json: JsonValue) {
   if (typeof json !== "string") {
@@ -1193,29 +1210,16 @@ function timestampFromJson(timestamp: Timestamp, json: JsonValue) {
       `cannot decode message ${timestamp.$typeName} from JSON: ${formatVal(json)}`,
     );
   }
-  const matches = json.match(
-    /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(?:Z|([+-][0-9][0-9]:[0-9][0-9]))$/,
-  );
+  const matches = json.match(timestampRegExp);
   if (!matches) {
     throw new Error(
       `cannot decode message ${timestamp.$typeName} from JSON: invalid RFC 3339 string`,
     );
   }
-  const ms = Date.parse(
-    // biome-ignore format: want this to read well
-    matches[1] + "-" + matches[2] + "-" + matches[3] + "T" + matches[4] + ":" + matches[5] + ":" + matches[6] + (matches[8] ? matches[8] : "Z"),
-  );
 
-  // Date.parse rolls invalid days into the next month and accepts hour 24.
-  const year = Number(matches[1]);
-  const month = Number(matches[2]);
-  const isLeapFeb =
-    month == 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-  if (
-    Number.isNaN(ms) ||
-    Number(matches[3]) > (isLeapFeb ? 29 : daysInMonth[month - 1]) ||
-    Number(matches[4]) > 23
-  ) {
+  // Date.parse rejects offset hours above 23 and offset minutes above 59.
+  const ms = Date.parse(matches[1] + matches[3]);
+  if (Number.isNaN(ms)) {
     throw new Error(
       `cannot decode message ${timestamp.$typeName} from JSON: invalid RFC 3339 string`,
     );
@@ -1228,9 +1232,9 @@ function timestampFromJson(timestamp: Timestamp, json: JsonValue) {
 
   timestamp.seconds = protoInt64.parse(ms / 1000);
   timestamp.nanos = 0;
-  if (matches[7]) {
+  if (matches[2]) {
     timestamp.nanos =
-      parseInt("1" + matches[7] + "0".repeat(9 - matches[7].length)) -
+      parseInt("1" + matches[2] + "0".repeat(9 - matches[2].length)) -
       1000000000;
   }
 }
