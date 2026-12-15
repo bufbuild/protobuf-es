@@ -413,7 +413,7 @@ function compileChildReader(
       compiledChild.readGroup(child, reader, ctx, fieldNo);
   }
   return (child, reader, ctx) =>
-    compiledChild.read(child, reader, ctx, reader.uint32Checked());
+    compiledChild.read(child, reader, ctx, reader.length());
 }
 
 function compileListFieldReader(
@@ -441,7 +441,7 @@ function compileListFieldReader(
   return (message, reader, ctx, wireType) => {
     const items = message[localName] as unknown[];
     if (wireType == WireType.LengthDelimited && packedPossible) {
-      const end = reader.uint32Checked() + reader.pos;
+      const end = reader.length() + reader.pos;
       while (reader.pos < end) {
         items.push(readScalar(reader));
       }
@@ -504,7 +504,7 @@ function compileMapFieldReader(
       // value, like any other singular message field.
       readValue = (reader, ctx, existing) => {
         const child = toMessage(existing);
-        readChild(child, reader, ctx, reader.uint32Checked());
+        readChild(child, reader, ctx, reader.length());
         return toLocal(child);
       };
       valueDefault = () => toLocal(toMessage(undefined));
@@ -516,7 +516,7 @@ function compileMapFieldReader(
     let key: unknown;
     let val: unknown;
     // Read the length of the map entry, which is a varint.
-    const len = reader.uint32Checked();
+    const len = reader.length();
     // Calculate end AFTER advancing reader.pos (above), so that reader.pos is
     // at the start of the map entry.
     const end = reader.pos + len;

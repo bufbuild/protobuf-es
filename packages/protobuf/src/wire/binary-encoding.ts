@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { varint32read, varint32readChecked, varint64read } from "./varint.js";
+import { varint32read, varint64read } from "./varint.js";
 import { protoInt64 } from "../proto-int64.js";
 import { emulateEncodeInto, getTextEncoding } from "./text-encoding.js";
 
@@ -583,7 +583,7 @@ export class BinaryReader {
    * that do not fit in uint32 are rejected.
    */
   tag(): [number, WireType] {
-    const tag = this.uint32Checked();
+    const tag = this.varint32(true);
     const fieldNo = tag >>> 3;
     const wireType = tag & 7;
     if (fieldNo <= 0 || wireType > 5) {
@@ -592,6 +592,15 @@ export class BinaryReader {
       );
     }
     return [fieldNo, wireType];
+  }
+
+  /**
+   * Read the length prefix of a length-delimited field, or of a size-delimited
+   * message. Lengths are uint32 varints; values that do not fit in uint32,
+   * and varints longer than 5 bytes, are rejected.
+   */
+  length(): number {
+    return this.varint32(true);
   }
 
   /**
@@ -617,7 +626,7 @@ export class BinaryReader {
         this.pos += 4;
         break;
       case WireType.LengthDelimited:
-        let len = this.uint32Checked();
+        let len = this.length();
         this.pos += len;
         break;
       case WireType.StartGroup:
@@ -645,6 +654,7 @@ export class BinaryReader {
   private varint64Lo = 0;
   private varint64Hi = 0;
   private varint64 = varint64read as () => void; // dirty cast for `this`
+  private varint32 = varint32read as (checked?: boolean) => number;
 
   /**
    * Throws error if position in byte array is out of range.
@@ -657,11 +667,6 @@ export class BinaryReader {
    * Read a `uint32` field, an unsigned 32 bit varint.
    */
   uint32: () => number = varint32read;
-
-  /**
-   * Reads a `uint32` varint, rejecting varints that overflow uint32.
-   */
-  uint32Checked: () => number = varint32readChecked;
 
   /**
    * Read a `int32` field, a signed 32 bit varint.
@@ -773,7 +778,7 @@ export class BinaryReader {
    * Read a `bytes` field, length-delimited arbitrary data.
    */
   bytes(): Uint8Array {
-    let len = this.uint32Checked(),
+    let len = this.length(),
       start = this.pos;
     this.pos += len;
     this.assertBounds();
@@ -786,7 +791,7 @@ export class BinaryReader {
    */
   string(strict?: boolean): string {
     // Like bytes(), but the ASCII fast path reads the buffer without a view.
-    const len = this.uint32Checked();
+    const len = this.length();
     const start = this.pos;
     this.pos += len;
     this.assertBounds();

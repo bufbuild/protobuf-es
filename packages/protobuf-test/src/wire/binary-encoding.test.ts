@@ -336,6 +336,31 @@ void suite("BinaryReader", () => {
       assert.strictEqual(wireType, WireType.Varint);
     });
   });
+  void suite("length", () => {
+    void test("should reject varint longer than 5 bytes", () => {
+      const reader = new BinaryReader(
+        new Uint8Array([0x80, 0x80, 0x80, 0x80, 0x80, 0x00]),
+      );
+      assert.throws(() => reader.length(), {
+        message: "invalid varint: overflows uint32",
+      });
+    });
+    void test("should reject 5-byte varint whose value overflows uint32", () => {
+      // 2^32 as a varint.
+      const reader = new BinaryReader(
+        new Uint8Array([0x80, 0x80, 0x80, 0x80, 0x10]),
+      );
+      assert.throws(() => reader.length(), {
+        message: "invalid varint: overflows uint32",
+      });
+    });
+    void test("should accept the maximum uint32", () => {
+      const reader = new BinaryReader(
+        new Uint8Array([0xff, 0xff, 0xff, 0xff, 0x0f]),
+      );
+      assert.strictEqual(reader.length(), 0xffffffff);
+    });
+  });
   void suite("string", () => {
     // The ASCII fast path covers strings of up to 32 bytes; longer ones and
     // any string with a byte above 0x7f go to the UTF-8 decoder.
