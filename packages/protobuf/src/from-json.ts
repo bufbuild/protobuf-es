@@ -1194,7 +1194,7 @@ const timestampRegExp = new RegExp(
     "|(?:0[469]|11)-(?:0[1-9]|[12][0-9]|30)" +
     // Days 01 to 28 in February.
     "|02-(?:0[1-9]|1[0-9]|2[0-8]))" +
-    // February 29 in leap years: every 4th year, but every 400th century.
+    // February 29 in leap years.
     "|(?:[0-9]{2}(?:0[48]|[2468][048]|[13579][26])|(?:[02468][048]|[13579][26])00)-02-29)" +
     // Hours 00 to 23, minutes and seconds 00 to 59.
     "T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])" +
