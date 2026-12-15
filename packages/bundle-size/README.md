@@ -16,11 +16,11 @@ usually do. We repeat this for an increasing number of files.
 
 | code generator      | files | bundle size |  minified | compressed |
 | ------------------- | ----: | ----------: | --------: | ---------: |
-| Protobuf-ES         |     1 |   136,923 b |  68,163 b |   16,065 b |
-| Protobuf-ES         |     4 |   139,112 b |  69,667 b |   16,719 b |
-| Protobuf-ES         |     8 |   141,870 b |  71,438 b |   17,251 b |
-| Protobuf-ES         |    16 |   152,304 b |  79,423 b |   19,550 b |
-| Protobuf-ES         |    32 |   180,091 b | 101,446 b |   24,981 b |
+| Protobuf-ES         |     1 |   137,116 b |  68,160 b |   16,021 b |
+| Protobuf-ES         |     4 |   139,305 b |  69,664 b |   16,717 b |
+| Protobuf-ES         |     8 |   142,063 b |  71,435 b |   17,218 b |
+| Protobuf-ES         |    16 |   152,497 b |  79,420 b |   19,527 b |
+| Protobuf-ES         |    32 |   180,284 b | 101,443 b |   24,983 b |
 | protobuf-javascript |     1 |   316,830 b | 245,787 b |   36,226 b |
 | protobuf-javascript |     4 |   342,847 b | 260,759 b |   37,632 b |
 | protobuf-javascript |     8 |   363,641 b | 272,336 b |   38,713 b |
