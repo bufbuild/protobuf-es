@@ -654,7 +654,7 @@ export class BinaryReader {
   private varint64Lo = 0;
   private varint64Hi = 0;
   private varint64 = varint64read as () => void; // dirty cast for `this`
-  private varint32 = varint32read as (checked?: boolean) => number;
+  private varint32: (checked?: boolean) => number = varint32read;
 
   /**
    * Throws error if position in byte array is out of range.
