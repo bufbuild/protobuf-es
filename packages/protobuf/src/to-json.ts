@@ -814,7 +814,11 @@ function anyToJson(val: Any, opts: JsonWriteOptions): JsonValue {
 function durationToJson(val: Duration) {
   const seconds = Number(val.seconds);
   const nanos = val.nanos;
-  if (seconds > durationSecondsMax || seconds < durationSecondsMin) {
+  if (
+    seconds > durationSecondsMax ||
+    seconds < durationSecondsMin ||
+    Math.abs(nanos) > 999999999
+  ) {
     throw new Error(
       `cannot encode message ${val.$typeName} to JSON: value out of range`,
     );
