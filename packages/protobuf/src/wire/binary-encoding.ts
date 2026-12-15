@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { varint32read, varint64read } from "./varint.js";
+import { varint32read, varint32readChecked, varint64read } from "./varint.js";
 import { protoInt64 } from "../proto-int64.js";
 import { emulateEncodeInto, getTextEncoding } from "./text-encoding.js";
 
@@ -583,7 +583,7 @@ export class BinaryReader {
    * that do not fit in uint32 are rejected.
    */
   tag(): [number, WireType] {
-    const tag = this.uint32(true);
+    const tag = this.uint32Checked();
     const fieldNo = tag >>> 3;
     const wireType = tag & 7;
     if (fieldNo <= 0 || wireType > 5) {
@@ -617,7 +617,7 @@ export class BinaryReader {
         this.pos += 4;
         break;
       case WireType.LengthDelimited:
-        let len = this.uint32(true);
+        let len = this.uint32Checked();
         this.pos += len;
         break;
       case WireType.StartGroup:
@@ -654,10 +654,14 @@ export class BinaryReader {
   }
 
   /**
-   * Read a `uint32` field, an unsigned 32 bit varint. If `checked` is true,
-   * throw on varints that overflow uint32 instead of truncating them.
+   * Read a `uint32` field, an unsigned 32 bit varint.
    */
-  uint32: (checked?: boolean) => number = varint32read;
+  uint32: () => number = varint32read;
+
+  /**
+   * Reads a `uint32` varint, rejecting varints that overflow uint32.
+   */
+  uint32Checked: () => number = varint32readChecked;
 
   /**
    * Read a `int32` field, a signed 32 bit varint.
@@ -769,7 +773,7 @@ export class BinaryReader {
    * Read a `bytes` field, length-delimited arbitrary data.
    */
   bytes(): Uint8Array {
-    let len = this.uint32(true),
+    let len = this.uint32Checked(),
       start = this.pos;
     this.pos += len;
     this.assertBounds();
@@ -782,7 +786,7 @@ export class BinaryReader {
    */
   string(strict?: boolean): string {
     // Like bytes(), but the ASCII fast path reads the buffer without a view.
-    const len = this.uint32(true);
+    const len = this.uint32Checked();
     const start = this.pos;
     this.pos += len;
     this.assertBounds();
