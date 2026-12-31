@@ -66,9 +66,15 @@ export function unsafeIsSet(
     case "map":
       return Object.keys(target[name]).length > 0;
     case "scalar":
-      return !isScalarZeroValue(field.scalar, target[name]);
+      return (
+        target[name] !== undefined &&
+        !isScalarZeroValue(field.scalar, target[name])
+      );
     case "enum":
-      return target[name] !== field.enum.values[0].number;
+      return (
+        target[name] !== undefined &&
+        target[name] !== field.enum.values[0].number
+      );
   }
   throw new Error("message field with implicit presence");
 }
