@@ -392,6 +392,12 @@ function compileSingularField(
   const localName = field.localName;
   if (field.oneof) {
     const oneofLocalName = field.oneof.localName;
+    const zero =
+      field.fieldKind == "scalar"
+        ? scalarZeroValue(field.scalar, false)
+        : field.fieldKind == "enum"
+          ? field.enum.values[0].number
+          : undefined;
     return (opts, message, json) => {
       const oneof = message[oneofLocalName] as {
         case: string | undefined;
@@ -400,7 +406,7 @@ function compileSingularField(
       if (oneof.case === localName) {
         json[opts.useProtoFieldName ? protoName : jsonKey] = writeValue(
           opts,
-          oneof.value,
+          oneof.value ?? zero,
         );
       }
     };
@@ -429,11 +435,12 @@ function compileSingularField(
   }
   // Implicit presence: the field is emitted when the value is not the zero
   // value, or when alwaysEmitImplicit is enabled. The zero check is inlined
-  // per type, see isScalarZeroValue.
+  // per type, see isScalarZeroValue. An undefined value is treated as the zero
+  // value.
   if (field.fieldKind == "enum") {
     const zero = field.enum.values[0].number;
     return (opts, message, json) => {
-      const value = message[localName];
+      const value = message[localName] ?? zero;
       if (value !== zero || opts.alwaysEmitImplicit) {
         json[opts.useProtoFieldName ? protoName : jsonKey] = writeValue(
           opts,
@@ -442,10 +449,11 @@ function compileSingularField(
       }
     };
   }
+  const zero = scalarZeroValue(field.scalar as ScalarType, false);
   switch (field.scalar) {
     case ScalarType.BOOL:
       return (opts, message, json) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         if (value !== false || opts.alwaysEmitImplicit) {
           json[opts.useProtoFieldName ? protoName : jsonKey] = writeValue(
             opts,
@@ -455,7 +463,7 @@ function compileSingularField(
       };
     case ScalarType.STRING:
       return (opts, message, json) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         if (value !== "" || opts.alwaysEmitImplicit) {
           json[opts.useProtoFieldName ? protoName : jsonKey] = writeValue(
             opts,
@@ -465,7 +473,7 @@ function compileSingularField(
       };
     case ScalarType.BYTES:
       return (opts, message, json) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         if (
           !(value instanceof Uint8Array) ||
           value.byteLength > 0 ||
@@ -480,7 +488,7 @@ function compileSingularField(
     case ScalarType.DOUBLE:
     case ScalarType.FLOAT:
       return (opts, message, json) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         // Object.is distinguishes -0 from 0.
         if (!Object.is(value, 0) || opts.alwaysEmitImplicit) {
           json[opts.useProtoFieldName ? protoName : jsonKey] = writeValue(
@@ -491,7 +499,7 @@ function compileSingularField(
       };
     default:
       return (opts, message, json) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         // Loose comparison matches 0n, 0 and "0".
         if (value != 0 || opts.alwaysEmitImplicit) {
           json[opts.useProtoFieldName ? protoName : jsonKey] = writeValue(

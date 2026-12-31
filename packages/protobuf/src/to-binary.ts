@@ -20,6 +20,7 @@ import { FieldError } from "./reflect/error.js";
 import { unsafeLocal } from "./reflect/unsafe.js";
 import { localMessageMapper } from "./reflect/message.js";
 import { protoInt64 } from "./proto-int64.js";
+import { scalarZeroValue } from "./reflect/scalar.js";
 
 // bootstrap-inject google.protobuf.FeatureSet.FieldPresence.IMPLICIT: const $name = $number;
 const IMPLICIT = 2;
@@ -149,13 +150,19 @@ function compileSingularField(field: DescFieldSingular): CompiledWriter {
   const localName = field.localName;
   if (field.oneof) {
     const oneofLocalName = field.oneof.localName;
+    const zero =
+      field.fieldKind == "scalar"
+        ? scalarZeroValue(field.scalar, false)
+        : field.fieldKind == "enum"
+          ? field.enum.values[0].number
+          : undefined;
     return (writer, opts, message) => {
       const oneof = message[oneofLocalName] as {
         case: string | undefined;
         value?: unknown;
       };
       if (oneof.case === localName) {
-        writeValue(writer, opts, oneof.value);
+        writeValue(writer, opts, oneof.value ?? zero);
       }
     };
   }
@@ -180,33 +187,35 @@ function compileSingularField(field: DescFieldSingular): CompiledWriter {
   }
   // Implicit presence: the field is set when the value is not the zero
   // value. The check is inlined per type, see isScalarZeroValue.
+  // An undefined value is treated as the zero value.
   if (field.fieldKind == "enum") {
     const zero = field.enum.values[0].number;
     return (writer, opts, message) => {
-      const value = message[localName];
+      const value = message[localName] ?? zero;
       if (value !== zero) {
         writeValue(writer, opts, value);
       }
     };
   }
+  const zero = scalarZeroValue(field.scalar as ScalarType, false);
   switch (field.scalar) {
     case ScalarType.BOOL:
       return (writer, opts, message) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         if (value !== false) {
           writeValue(writer, opts, value);
         }
       };
     case ScalarType.STRING:
       return (writer, opts, message) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         if (value !== "") {
           writeValue(writer, opts, value);
         }
       };
     case ScalarType.BYTES:
       return (writer, opts, message) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         if (!(value instanceof Uint8Array) || value.byteLength > 0) {
           writeValue(writer, opts, value);
         }
@@ -214,7 +223,7 @@ function compileSingularField(field: DescFieldSingular): CompiledWriter {
     case ScalarType.DOUBLE:
     case ScalarType.FLOAT:
       return (writer, opts, message) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         // Object.is distinguishes -0 from 0.
         if (!Object.is(value, 0)) {
           writeValue(writer, opts, value);
@@ -222,7 +231,7 @@ function compileSingularField(field: DescFieldSingular): CompiledWriter {
       };
     default:
       return (writer, opts, message) => {
-        const value = message[localName];
+        const value = message[localName] ?? zero;
         // Loose comparison matches 0n, 0 and "0".
         if (value != 0) {
           writeValue(writer, opts, value);

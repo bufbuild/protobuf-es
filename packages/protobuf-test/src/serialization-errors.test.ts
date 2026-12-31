@@ -14,7 +14,13 @@
 
 import { suite, test } from "node:test";
 import * as assert from "node:assert";
-import { create, protoInt64, toBinary, toJson } from "@bufbuild/protobuf";
+import {
+  create,
+  equals,
+  protoInt64,
+  toBinary,
+  toJson,
+} from "@bufbuild/protobuf";
 import { FieldMaskSchema, ValueSchema } from "@bufbuild/protobuf/wkt";
 import * as proto3_ts from "./gen/ts/extra/proto3_pb.js";
 import * as proto2_ts from "./gen/ts/extra/proto2_pb.js";
@@ -149,6 +155,50 @@ void suite("serialization errors", () => {
           /^cannot encode field spec.Proto2Message.required_string_field to binary: required field not set$/,
       });
     });
+  });
+  void test("implicit fields set to undefined", () => {
+    const schema = proto3_ts.Proto3MessageSchema;
+    const zeroMessage = create(schema);
+    const message = Object.assign(create(schema), {
+      singularStringField: undefined,
+      singularBytesField: undefined,
+      singularInt32Field: undefined,
+      singularFloatField: undefined,
+      singularBoolField: undefined,
+      singularEnumField: undefined,
+    });
+
+    assert.ok(equals(schema, message, zeroMessage));
+    assert.deepStrictEqual(
+      toBinary(schema, message),
+      toBinary(schema, zeroMessage),
+    );
+    assert.deepStrictEqual(
+      toJson(schema, message, { alwaysEmitImplicit: false }),
+      toJson(schema, zeroMessage, { alwaysEmitImplicit: false }),
+    );
+    assert.deepStrictEqual(
+      toJson(schema, message, { alwaysEmitImplicit: true }),
+      toJson(schema, zeroMessage, { alwaysEmitImplicit: true }),
+    );
+  });
+  void test("oneof field set to undefined", () => {
+    const schema = proto3_ts.Proto3MessageSchema;
+    const zeroMessage = create(schema, {
+      either: { case: "oneofStringField", value: "" },
+    });
+    const message = Object.assign(create(schema), {
+      either: { case: "oneofStringField", value: undefined },
+    });
+
+    assert.deepStrictEqual(
+      toBinary(schema, message),
+      toBinary(schema, zeroMessage),
+    );
+    assert.deepStrictEqual(
+      toJson(schema, message),
+      toJson(schema, zeroMessage),
+    );
   });
   type ScalarCase = {
     name: string;
