@@ -19,7 +19,7 @@
     "@bufbuild/protoc-gen-es": "^2.17.0",
     "@bufbuild/protoplugin": "^2.17.0",
     "typescript": "^6.0.3",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "@types/node": "^26.6.6"
   }
 }
