@@ -20,7 +20,7 @@
     }
   },
   "dependencies": {
-    "fflate": "^0.8.1",
+    "fflate": "^0.8.4",
     "protoc": "37.0.0"
   }
 }
